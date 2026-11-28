@@ -74,12 +74,6 @@ const emptyState = document.querySelector('#empty-state');
 const noCandidatesText = emptyState.textContent;
 const governmentPanel = document.querySelector('#government-panel');
 const governmentOutcomes = document.querySelector('#government-outcomes');
-const governmentValues = {
-    november2026: document.querySelector('#government-november-2026'),
-    december2026: document.querySelector('#government-december-2026'),
-    januaryFebruary2027: document.querySelector('#government-january-february-2027'),
-    marchJune2027: document.querySelector('#government-march-june-2027'),
-};
 const governmentLoading = document.querySelector('#government-loading');
 const dissolutionPanel = document.querySelector('#dissolution-panel');
 const dissolutionOutcomes = document.querySelector('#dissolution-outcomes');
@@ -102,6 +96,7 @@ const countdown = document.querySelector('#countdown');
 const updateError = document.querySelector('#update-error');
 const timeFormat = new Intl.DateTimeFormat('he-IL', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
 const dateFormat = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
+const periodDateFormat = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 let loading = false;
 let timer;
 let lastFetchedAt;
@@ -183,20 +178,36 @@ function renderProbability(element, odds, formatter) {
     }
 }
 
-function renderCoalitions(coalitions) {
-    const rows = document.createDocumentFragment();
-    coalitions.forEach(coalition => {
-        const row = document.createElement('div');
-        row.className = 'election-outcome coalition-outcome';
-        const name = document.createElement('dt');
-        name.textContent = coalition.name;
-        const probability = document.createElement('dd');
-        probability.className = 'probability';
-        renderProbability(probability, coalition);
-        row.append(name, probability);
-        rows.append(row);
+function createElectionOutcome(label, odds) {
+    const row = document.createElement('div');
+    row.className = 'election-outcome';
+    const name = document.createElement('dt');
+    name.textContent = label;
+    const probability = document.createElement('dd');
+    probability.className = 'probability';
+    renderProbability(probability, odds);
+    row.append(name, probability);
+    return row;
+}
+
+function renderGovernment(periods) {
+    const rows = periods.map(period => {
+        const label = period.start
+            ? periodDateFormat.formatRange(period.start, period.end)
+            : `עד ${periodDateFormat.format(period.end)}`;
+        return createElectionOutcome(label, period);
     });
-    coalitionOutcomes.replaceChildren(rows);
+    governmentOutcomes.replaceChildren(...rows);
+    governmentOutcomes.hidden = false;
+}
+
+function renderCoalitions(coalitions) {
+    const rows = coalitions.map(coalition => {
+        const row = createElectionOutcome(coalition.name, coalition);
+        row.classList.add('coalition-outcome');
+        return row;
+    });
+    coalitionOutcomes.replaceChildren(...rows);
     coalitionOutcomes.hidden = false;
 }
 
@@ -258,12 +269,9 @@ async function loadOdds() {
         const coalitions = getCoalitionOutcomes(events);
         roleCandidates = candidatesByRole;
         renderSelectedRole();
+        renderGovernment(government);
         renderCoalitions(coalitions);
         roleSelect.disabled = false;
-        Object.entries(governmentValues).forEach(([key, element]) => {
-            renderProbability(element, government[key]);
-        });
-        governmentOutcomes.hidden = false;
         Object.entries(dissolutionValues).forEach(([key, element]) => {
             renderProbability(element, dissolution[key]);
         });

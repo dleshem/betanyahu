@@ -108,18 +108,42 @@ function getEventProbabilities(events, slug, marketSlug = slug) {
     return getBinaryProbabilities(market);
 }
 
+const governmentDeadlineSlug = new RegExp(`^${GOVERNMENT_SLUG}-([a-z]+)-(\\d{1,2})-(\\d{4})$`);
+const marketMonths = [
+    'january', 'february', 'march', 'april', 'may', 'june',
+    'july', 'august', 'september', 'october', 'november', 'december',
+];
+
+function getGovernmentDeadline(slug) {
+    // Gamma's endDate can differ from the deadline stated in the market slug.
+    const [, monthName, day, year] = governmentDeadlineSlug.exec(slug) ?? [];
+    const month = marketMonths.indexOf(monthName);
+    const deadline = new Date(Date.UTC(Number(year), month, Number(day)));
+    if (deadline.getUTCFullYear() !== Number(year) || deadline.getUTCMonth() !== month || deadline.getUTCDate() !== Number(day)) {
+        throw new Error(`Invalid government deadline: ${slug}`);
+    }
+    return deadline;
+}
+
 export function getGovernmentOutcomes(events) {
     if (!Array.isArray(events)) throw new Error('Expected an array of events');
-    const november2026 = getEventProbabilities(events, GOVERNMENT_SLUG, `${GOVERNMENT_SLUG}-november-30-2026`).yes;
-    const december2026 = getEventProbabilities(events, GOVERNMENT_SLUG, `${GOVERNMENT_SLUG}-december-31-2026`).yes;
-    const february2027 = getEventProbabilities(events, GOVERNMENT_SLUG, `${GOVERNMENT_SLUG}-february-28-2027`).yes;
-    const june2027 = getEventProbabilities(events, GOVERNMENT_SLUG, `${GOVERNMENT_SLUG}-june-30-2027`).yes;
-    return {
-        november2026,
-        december2026: subtractProbabilities(december2026, november2026),
-        januaryFebruary2027: subtractProbabilities(february2027, december2026),
-        marchJune2027: subtractProbabilities(june2027, february2027),
-    };
+    const event = events.find(event => event?.slug === GOVERNMENT_SLUG);
+    if (!Array.isArray(event?.markets) || !event.markets.length) {
+        throw new Error('Event has no government markets');
+    }
+    const deadlines = event.markets.map(market => {
+        if (!market || !hasMarketOdds(event, market)) throw new Error(`Market is unavailable: ${market?.slug}`);
+        return { end: getGovernmentDeadline(market.slug), odds: getBinaryProbabilities(market).yes };
+    }).sort((a, b) => a.end - b.end);
+
+    return deadlines.map(({ end, odds }, index) => {
+        const previous = deadlines[index - 1];
+        if (!previous) return { start: null, end, ...odds };
+        if (end.getTime() === previous.end.getTime()) throw new Error('Duplicate government deadline');
+        const start = new Date(previous.end);
+        start.setUTCDate(start.getUTCDate() + 1);
+        return { start, end, ...subtractProbabilities(odds, previous.odds) };
+    });
 }
 
 export function getDissolutionOutcomes(events) {
