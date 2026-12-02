@@ -113,6 +113,9 @@ const marketMonths = [
     'january', 'february', 'march', 'april', 'may', 'june',
     'july', 'august', 'september', 'october', 'november', 'december',
 ];
+const governmentDateFormat = new Intl.DateTimeFormat('en', {
+    timeZone: 'Asia/Jerusalem', year: 'numeric', month: 'numeric', day: 'numeric',
+});
 
 function getGovernmentDeadline(slug) {
     // Gamma's endDate can differ from the deadline stated in the market slug.
@@ -125,7 +128,7 @@ function getGovernmentDeadline(slug) {
     return deadline;
 }
 
-export function getGovernmentOutcomes(events) {
+export function getGovernmentOutcomes(events, now = new Date()) {
     if (!Array.isArray(events)) throw new Error('Expected an array of events');
     const event = events.find(event => event?.slug === GOVERNMENT_SLUG);
     if (!Array.isArray(event?.markets) || !event.markets.length) {
@@ -136,7 +139,7 @@ export function getGovernmentOutcomes(events) {
         return { end: getGovernmentDeadline(market.slug), odds: getBinaryProbabilities(market).yes };
     }).sort((a, b) => a.end - b.end);
 
-    return deadlines.map(({ end, odds }, index) => {
+    const periods = deadlines.map(({ end, odds }, index) => {
         const previous = deadlines[index - 1];
         if (!previous) return { start: null, end, ...odds };
         if (end.getTime() === previous.end.getTime()) throw new Error('Duplicate government deadline');
@@ -144,6 +147,12 @@ export function getGovernmentOutcomes(events) {
         start.setUTCDate(start.getUTCDate() + 1);
         return { start, end, ...subtractProbabilities(odds, previous.odds) };
     });
+
+    const { year, month, day } = Object.fromEntries(
+        governmentDateFormat.formatToParts(now).map(({ type, value }) => [type, value]),
+    );
+    const today = Date.UTC(Number(year), Number(month) - 1, Number(day));
+    return periods.filter(({ end }) => end.getTime() >= today);
 }
 
 export function getDissolutionOutcomes(events) {

@@ -47,11 +47,12 @@ a positive **Yes** payout is ranked by its unrounded probability.
 
 The first section, “ממשלה חדשה”, shows non-cumulative probabilities from
 [the next government formed market](https://polymarket.com/event/next-israeli-government-formed-by).
-The 📊 source link beside the section title opens the event. The section shows one
-row per deadline in chronological order and picks up new deadlines on refresh.
-The first row uses the earliest deadline's cumulative **Yes** odds. Each later
-row runs from the day after the previous deadline through the current deadline
-and uses the difference in their cumulative **Yes** odds. For example, December
+The 📊 source link beside the section title opens the event. The section shows
+deadlines from today onward in chronological order, using the date in Israel.
+It picks up new deadlines on refresh. The earliest market deadline uses its
+cumulative **Yes** odds. Each later period runs from the day after the previous
+deadline through the current deadline and uses the difference in their cumulative
+**Yes** odds, even when the previous deadline has passed. For example, December
 7–15 uses the December 15 odds minus the December 6 odds.
 
 Period differences use unrounded midpoint probabilities and combine quote bounds.
