@@ -7,6 +7,8 @@ import {
     formatProbability, isProbabilityRange,
 } from '../docs/polymarket.mjs';
 
+const beforeGovernmentDeadlines = new Date('2026-11-29T12:00:00Z');
+
 function market(overrides = {}) {
     return {
         outcomes: '["Yes", "No"]',
@@ -75,7 +77,7 @@ test('one request loads all 11 events used by the displayed sections', () => {
         assert.equal(candidates.length, 1);
         near(candidates[0].probability, 0.3);
     }
-    const government = getGovernmentOutcomes(events);
+    const government = getGovernmentOutcomes(events, beforeGovernmentDeadlines);
     assert.equal(government.length, 4);
     near(government[0].probability, 0.2);
     near(government[1].probability, 0.2);
@@ -102,7 +104,7 @@ test('government periods include newly listed deadlines in calendar order', () =
         market({ slug: `${GOVERNMENT_SLUG}-december-6-2026`, bestBid: 0.23, bestAsk: 0.27, endDate: '2027-07-01T03:59:00Z' }),
     );
 
-    const periods = getGovernmentOutcomes(events);
+    const periods = getGovernmentOutcomes(events, beforeGovernmentDeadlines);
     assert.deepEqual(periods.map(({ start, end }) => [
         start?.toISOString().slice(0, 10) ?? null,
         end.toISOString().slice(0, 10),
@@ -118,6 +120,19 @@ test('government periods include newly listed deadlines in calendar order', () =
     periods.forEach((period, index) => near(period.probability, expected[index]));
     near(periods[2].lower, 0.01);
     near(periods[2].upper, 0.09);
+});
+
+test('government deadlines stay visible through their stated date in Israel', () => {
+    const events = snapshot();
+    const novemberMarket = events.find(event => event.slug === GOVERNMENT_SLUG)
+        .markets.find(market => market.slug.endsWith('november-30-2026'));
+    novemberMarket.endDate = '2027-07-01T03:59:00Z';
+
+    const periods = getGovernmentOutcomes(events, new Date('2026-11-30T21:59:59Z'));
+    assert.equal(periods.length, 4);
+    assert.equal(periods[0].end.toISOString(), '2026-11-30T00:00:00.000Z');
+    assert.deepEqual(getGovernmentOutcomes(events, new Date('2026-11-30T22:00:00Z')), periods.slice(1));
+    assert.deepEqual(getGovernmentOutcomes(events, new Date('2027-07-01T12:00:00Z')), []);
 });
 
 test('candidate ranking and the strict 1% cutoff use unrounded midpoints', () => {
@@ -207,7 +222,7 @@ test('period differences use final payouts for settled deadlines', () => {
     const governmentMarket = events.find(event => event.slug === GOVERNMENT_SLUG)
         .markets.find(market => market.slug.endsWith('november-30-2026'));
     Object.assign(governmentMarket, settledMarket({ outcomes: ['No', 'Yes'] }));
-    const [{ probability, lower, upper }, december] = getGovernmentOutcomes(events);
+    const [{ probability, lower, upper }, december] = getGovernmentOutcomes(events, beforeGovernmentDeadlines);
     assert.equal(probability, 0);
     assert.equal(lower, 0);
     assert.equal(upper, 0);
@@ -228,7 +243,7 @@ test('inconsistent deadline midpoints still clamp negative period differences to
     Object.assign(events.find(event => event.slug === GOVERNMENT_SLUG).markets.find(market => market.slug.endsWith('december-31-2026')), { bestBid: 0.8, bestAsk: 0.9 });
     Object.assign(events.find(event => event.slug === GOVERNMENT_SLUG).markets.find(market => market.slug.endsWith('february-28-2027')), { bestBid: 0.3, bestAsk: 0.5 });
     Object.assign(events.find(event => event.slug === GOVERNMENT_SLUG).markets.find(market => market.slug.endsWith('june-30-2027')), { bestBid: 0.1, bestAsk: 0.2 });
-    const government = getGovernmentOutcomes(events);
+    const government = getGovernmentOutcomes(events, beforeGovernmentDeadlines);
     assert.equal(government[2].probability, 0);
     assert.equal(government[3].probability, 0);
 });
@@ -314,7 +329,7 @@ test('all display sections carry the appropriate bid–ask bounds', () => {
     assert.equal(formatProbability(coalitions[0]), '70% (±20%)');
     assert.equal(formatProbability(coalitions[1]), '40% (±30%)');
     assert.equal(formatProbability(coalitions[2]), '0.5%');
-    assert.deepEqual(getGovernmentOutcomes(events).map(odds => formatProbability(odds)), [
+    assert.deepEqual(getGovernmentOutcomes(events, beforeGovernmentDeadlines).map(odds => formatProbability(odds)), [
         '20% (±10%)', '25% (±25%)', '40% (±30%)', '10% (±10%)',
     ]);
     const dissolution = getDissolutionOutcomes(events);
@@ -368,11 +383,11 @@ test('period ranges combine deadline bounds and clamp negative endpoints to zero
     const events = snapshot();
     Object.assign(events.find(event => event.slug === GOVERNMENT_SLUG).markets.find(market => market.slug.endsWith('december-31-2026')), { bestBid: 0.4, bestAsk: 0.43 });
     Object.assign(events.find(event => event.slug === GOVERNMENT_SLUG).markets.find(market => market.slug.endsWith('february-28-2027')), { bestBid: 0.57, bestAsk: 0.6 });
-    const government = getGovernmentOutcomes(events);
+    const government = getGovernmentOutcomes(events, beforeGovernmentDeadlines);
     // Both source spreads are below 5%, but their difference spans six points.
     assert.equal(formatProbability(government[2]), '17% (±3%)');
     Object.assign(events.find(event => event.slug === GOVERNMENT_SLUG).markets.find(market => market.slug.endsWith('december-31-2026')), { bestBid: 0.7, bestAsk: 0.9 });
-    const { probability, lower, upper } = getGovernmentOutcomes(events)[2];
+    const { probability, lower, upper } = getGovernmentOutcomes(events, beforeGovernmentDeadlines)[2];
     assert.deepEqual([probability, lower, upper], [0, 0, 0]);
 });
 
