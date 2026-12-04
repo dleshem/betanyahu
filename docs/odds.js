@@ -49,6 +49,7 @@ const names = new Map(Object.entries({
     "Aryeh Deri": "אריה דרעי",
     "Moshe Arbel": "משה ארבל",
     "Miri Regev": "מירי רגב",
+    "Keren Terner": "קרן טרנר",
     "Keren Terner Eyal": "קרן טרנר אייל",
     "Meirav Cohen": "מירב כהן",
     "Michael Malchieli": "מיכאל מלכיאלי",
@@ -61,6 +62,15 @@ const names = new Map(Object.entries({
     "David Amsalem": "דוד אמסלם",
     "Miki Zohar": "מיקי זוהר",
     "Orna Barbivai": "אורנה ברביבאי",
+    "Adi Altschuler": "עדי אלטשולר",
+    "Aviv Kohavi": "אביב כוכבי",
+    "Daniel Hagari": "דניאל הגרי",
+    "Efrat Rayten": "אפרת רייטן",
+    "Gilad Erdan": "גלעד ארדן",
+    "Liran Avisar Ben Horin": "לירן אבישר בן חורין",
+    "Ya'akov Asher": "יעקב אשר",
+    "Yitzhak Goldknopf": "יצחק גולדקנופף",
+    "Yoaz Hendel": "יועז הנדל",
 }));
 
 const panel = document.querySelector('#odds-panel');
