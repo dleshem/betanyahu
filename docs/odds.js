@@ -87,11 +87,6 @@ const governmentOutcomes = document.querySelector('#government-outcomes');
 const governmentLoading = document.querySelector('#government-loading');
 const dissolutionPanel = document.querySelector('#dissolution-panel');
 const dissolutionOutcomes = document.querySelector('#dissolution-outcomes');
-const dissolutionValues = {
-    octoberDecember2026: document.querySelector('#dissolution-october-december-2026'),
-    januaryMarch2027: document.querySelector('#dissolution-january-march-2027'),
-    aprilDecember2027: document.querySelector('#dissolution-april-december-2027'),
-};
 const dissolutionLoading = document.querySelector('#dissolution-loading');
 const coalitionPanel = document.querySelector('#coalition-panel');
 const coalitionOutcomes = document.querySelector('#coalition-outcomes');
@@ -200,15 +195,15 @@ function createElectionOutcome(label, odds) {
     return row;
 }
 
-function renderGovernment(periods) {
+function renderPeriods(outcomes, periods) {
     const rows = periods.map(period => {
         const label = period.start
             ? periodDateFormat.formatRange(period.start, period.end)
             : `עד ${periodDateFormat.format(period.end)}`;
         return createElectionOutcome(label, period);
     });
-    governmentOutcomes.replaceChildren(...rows);
-    governmentOutcomes.hidden = false;
+    outcomes.replaceChildren(...rows);
+    outcomes.hidden = false;
 }
 
 function renderCoalitions(coalitions) {
@@ -274,19 +269,17 @@ async function loadOdds() {
         const events = await response.json();
         if (!Array.isArray(events)) throw new Error('Expected an array of events');
         const candidatesByRole = getRoleCandidates(events);
-        const government = getGovernmentOutcomes(events);
-        const dissolution = getDissolutionOutcomes(events);
+        const now = new Date();
+        const government = getGovernmentOutcomes(events, now);
+        const dissolution = getDissolutionOutcomes(events, now);
         const coalitions = getCoalitionOutcomes(events);
         roleCandidates = candidatesByRole;
         renderSelectedRole();
-        renderGovernment(government);
+        renderPeriods(governmentOutcomes, government);
+        renderPeriods(dissolutionOutcomes, dissolution);
         renderCoalitions(coalitions);
         roleSelect.disabled = false;
-        Object.entries(dissolutionValues).forEach(([key, element]) => {
-            renderProbability(element, dissolution[key]);
-        });
-        dissolutionOutcomes.hidden = false;
-        lastFetchedAt = new Date();
+        lastFetchedAt = now;
         lastUpdated.dateTime = lastFetchedAt.toISOString();
         lastUpdated.title = `${dateFormat.format(lastFetchedAt)}, ${timeFormat.format(lastFetchedAt)}`;
         updateTimestamp();
