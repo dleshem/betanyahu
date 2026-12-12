@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    API_URL, DISSOLUTION_SLUG, IRAN_WAR_SLUG,
-    getDissolutionOutcomes, getIranWarOutcomes, formatProbability, isProbabilityRange,
+    API_URL, DISSOLUTION_SLUG, IRAN_WAR_SLUG, AIRSPACE_SLUG,
+    getDissolutionOutcomes, getIranWarOutcomes, getAirspaceOutcomes, formatProbability, isProbabilityRange,
 } from '../docs/polymarket.mjs';
 
-const beforeDeadlines = new Date('2026-11-29T12:00:00Z');
+const beforeDeadlines = new Date('2026-09-29T12:00:00Z');
 const ceasefirePrefix = 'israel-x-iran-ceasefire-continues-through';
 
 function market(overrides = {}) {
@@ -60,12 +60,22 @@ function snapshot() {
             market({ slug: `${ceasefirePrefix}-june-30-2027`, bestBid: 0.62, bestAsk: 0.63 }),
             market({ slug: `${ceasefirePrefix}-february-28-2027`, bestBid: 0.77, bestAsk: 0.78 }),
         ]),
+        event(AIRSPACE_SLUG, [
+            settledMarket({ slug: `${AIRSPACE_SLUG}-september-30-2026`, outcomePrices: [0, 1] }),
+            settledMarket({ slug: `${AIRSPACE_SLUG}-october-31-2026`, outcomePrices: [0, 1] }),
+            market({ slug: `${AIRSPACE_SLUG}-december-31-2026`, bestBid: 0.07, bestAsk: 0.08, endDate: '2027-01-01T04:59:00Z' }),
+            settledMarket({ slug: `${AIRSPACE_SLUG}-november-30-2026`, outcomePrices: [0, 1], bestAsk: 0.001 }),
+            market({ slug: `${AIRSPACE_SLUG}-march-31-2027`, bestBid: 0.27, bestAsk: 0.32 }),
+            market({ slug: `${AIRSPACE_SLUG}-june-30-2027`, bestBid: 0.28, bestAsk: 0.39 }),
+            market({ slug: `${AIRSPACE_SLUG}-january-31-2027`, bestBid: 0.18, bestAsk: 0.2 }),
+            market({ slug: `${AIRSPACE_SLUG}-december-31-2027`, bestBid: 0.38, bestAsk: 0.61 }),
+        ]),
     ];
 }
 
-test('one request loads only the Knesset dissolution and Israel–Iran ceasefire events', () => {
+test('one request loads the Knesset dissolution, Israel–Iran ceasefire and airspace events', () => {
     const events = snapshot().reverse();
-    assert.deepEqual(new URL(API_URL).searchParams.getAll('slug').sort(), [DISSOLUTION_SLUG, IRAN_WAR_SLUG].sort());
+    assert.deepEqual(new URL(API_URL).searchParams.getAll('slug').sort(), [DISSOLUTION_SLUG, IRAN_WAR_SLUG, AIRSPACE_SLUG].sort());
     const dissolution = getDissolutionOutcomes(events, beforeDeadlines);
     assert.deepEqual(dissolution.map(dateRange), [
         [null, '2026-12-31'],
@@ -88,15 +98,46 @@ test('one request loads only the Knesset dissolution and Israel–Iran ceasefire
     ]);
     assert.deepEqual(iranWar.map(odds => formatProbability(odds)), ['16%', '6.5%', '4%', '11%', '17%', '7.5%']);
     near(iranWar.reduce((total, period) => total + period.probability, 0), 0.62);
+    assert.equal(getAirspaceOutcomes(events, beforeDeadlines).length, 8);
 });
 
-test('both sections keep their final deadline through the last day in Israel', () => {
+test('all sections keep their final deadline through the last day in Israel', () => {
     const events = snapshot();
-    for (const getOutcomes of [getDissolutionOutcomes, getIranWarOutcomes]) {
+    for (const getOutcomes of [getDissolutionOutcomes, getIranWarOutcomes, getAirspaceOutcomes]) {
         const periods = getOutcomes(events, new Date('2027-12-31T21:59:59Z'));
         assert.equal(periods.length, 1);
         assert.equal(periods[0].end.toISOString(), '2027-12-31T00:00:00.000Z');
         assert.deepEqual(getOutcomes(events, new Date('2027-12-31T22:00:00Z')), []);
+    }
+});
+
+test('airspace periods use Yes odds and retain the last settled deadline when hiding past dates', () => {
+    const periods = getAirspaceOutcomes(snapshot(), new Date('2026-12-12T12:00:00Z'));
+    assert.deepEqual(periods.map(dateRange), [
+        ['2026-12-01', '2026-12-31'],
+        ['2027-01-01', '2027-01-31'],
+        ['2027-02-01', '2027-03-31'],
+        ['2027-04-01', '2027-06-30'],
+        ['2027-07-01', '2027-12-31'],
+    ]);
+    const expected = [0.075, 0.115, 0.105, 0.04, 0.16];
+    periods.forEach((period, index) => near(period.probability, expected[index]));
+    assert.deepEqual(periods.map(period => formatProbability(period)), [
+        '7.5%', '11.5%', '10.5% (±4%)', '6% (±6%)', '16.5% (±17%)',
+    ]);
+});
+
+test('missing or invalid airspace markets reject the refresh', () => {
+    assert.throws(() => getAirspaceOutcomes([]), /Event has no markets/);
+    for (const overrides of [
+        { slug: `${AIRSPACE_SLUG}-june-31-2027` },
+        { slug: `${AIRSPACE_SLUG}-march-31-2027` },
+        { bestBid: null, bestAsk: null },
+    ]) {
+        const events = snapshot();
+        const airspace = events.find(event => event.slug === AIRSPACE_SLUG);
+        Object.assign(airspace.markets.find(market => market.slug.endsWith('june-30-2027')), overrides);
+        assert.throws(() => getAirspaceOutcomes(events, beforeDeadlines));
     }
 });
 

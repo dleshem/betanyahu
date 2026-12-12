@@ -1,9 +1,11 @@
 export const DISSOLUTION_SLUG = 'next-israeli-election-called-by';
 export const IRAN_WAR_SLUG = 'israel-x-iran-ceasefire-continues-throughptptpt-20261126';
+export const AIRSPACE_SLUG = 'israeli-airspace-closed-by';
 export const API_URL = `https://gamma-api.polymarket.com/events?${new URLSearchParams([
     ['limit', '50'],
     ['slug', DISSOLUTION_SLUG],
     ['slug', IRAN_WAR_SLUG],
+    ['slug', AIRSPACE_SLUG],
 ])}`;
 
 function asArray(value) {
@@ -140,6 +142,10 @@ export function getIranWarOutcomes(events, now) {
         marketPrefix: 'israel-x-iran-ceasefire-continues-through',
         outcome: 'no',
     });
+}
+
+export function getAirspaceOutcomes(events, now) {
+    return getPeriodOutcomes(events, AIRSPACE_SLUG, now);
 }
 
 function subtractProbabilities(later, earlier) {
