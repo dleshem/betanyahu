@@ -1,12 +1,13 @@
-import { API_URL, getDissolutionOutcomes, getIranWarOutcomes, getProbabilityDisplay } from './polymarket.mjs';
+import {
+    API_URL, getDissolutionOutcomes, getIranWarOutcomes, getAirspaceOutcomes, getProbabilityDisplay,
+} from './polymarket.mjs';
 
 const REFRESH_MS = 60_000;
-const dissolutionPanel = document.querySelector('#dissolution-panel');
-const dissolutionOutcomes = document.querySelector('#dissolution-outcomes');
-const dissolutionLoading = document.querySelector('#dissolution-loading');
-const iranWarPanel = document.querySelector('#iran-war-panel');
-const iranWarOutcomes = document.querySelector('#iran-war-outcomes');
-const iranWarLoading = document.querySelector('#iran-war-loading');
+const sections = [
+    periodSection('dissolution', getDissolutionOutcomes),
+    periodSection('iran-war', getIranWarOutcomes),
+    periodSection('airspace', getAirspaceOutcomes),
+];
 const updates = document.querySelector('#updates');
 const refresh = document.querySelector('#refresh');
 const refreshLabel = document.querySelector('#refresh-label');
@@ -22,6 +23,22 @@ let loading = false;
 let timer;
 let lastFetchedAt;
 let nextRefreshAt;
+
+function periodSection(id, getOutcomes) {
+    return {
+        panel: document.getElementById(`${id}-panel`),
+        outcomes: document.getElementById(`${id}-outcomes`),
+        spinner: document.getElementById(`${id}-loading`),
+        getOutcomes,
+    };
+}
+
+function setSectionsLoading(busy) {
+    for (const { panel, outcomes, spinner } of sections) {
+        panel.setAttribute('aria-busy', String(busy));
+        spinner.hidden = !busy || !outcomes.hidden;
+    }
+}
 
 function updateTimestamp() {
     if (!lastFetchedAt) return;
@@ -89,10 +106,7 @@ async function loadOdds() {
     countdown.hidden = true;
     updateError.hidden = true;
     if (!lastFetchedAt) initialStatus.textContent = 'טוענים את הנתונים…';
-    dissolutionLoading.hidden = !dissolutionOutcomes.hidden;
-    iranWarLoading.hidden = !iranWarOutcomes.hidden;
-    dissolutionPanel.setAttribute('aria-busy', 'true');
-    iranWarPanel.setAttribute('aria-busy', 'true');
+    setSectionsLoading(true);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15_000);
     try {
@@ -101,10 +115,12 @@ async function loadOdds() {
         const events = await response.json();
         if (!Array.isArray(events)) throw new Error('Expected an array of events');
         const now = new Date();
-        const dissolution = getDissolutionOutcomes(events, now);
-        const iranWar = getIranWarOutcomes(events, now);
-        renderPeriods(dissolutionOutcomes, dissolution);
-        renderPeriods(iranWarOutcomes, iranWar);
+        // Validate every section before replacing any rows or the shared timestamp.
+        const results = sections.map(({ outcomes, getOutcomes }) => ({
+            outcomes,
+            periods: getOutcomes(events, now),
+        }));
+        for (const { outcomes, periods } of results) renderPeriods(outcomes, periods);
         lastFetchedAt = now;
         lastUpdated.dateTime = lastFetchedAt.toISOString();
         lastUpdated.title = `${dateFormat.format(lastFetchedAt)}, ${timeFormat.format(lastFetchedAt)}`;
@@ -123,10 +139,7 @@ async function loadOdds() {
     } finally {
         clearTimeout(timeout);
         loading = false;
-        dissolutionLoading.hidden = true;
-        iranWarLoading.hidden = true;
-        dissolutionPanel.setAttribute('aria-busy', 'false');
-        iranWarPanel.setAttribute('aria-busy', 'false');
+        setSectionsLoading(false);
         refresh.disabled = false;
         refreshLabel.textContent = 'עדכון עכשיו';
         countdownLabel.textContent = 'העדכון הבא בעוד';

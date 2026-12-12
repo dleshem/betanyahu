@@ -1,6 +1,6 @@
 # betanyahu
 
-A static Hebrew page for betanyahu.com showing the probability of two events
+A static Hebrew page for betanyahu.com showing the probability of three events
 by period. The 📊 link next to each heading opens the source on Polymarket.
 
 - **פיזור הכנסת** uses **Yes** from the [next election called market](https://polymarket.com/event/next-israeli-election-called-by).
@@ -9,6 +9,9 @@ by period. The 📊 link next to each heading opens the source on Polymarket.
 - **מלחמה עם איראן** uses **No** from the [Israel–Iran ceasefire market](https://polymarket.com/event/israel-x-iran-ceasefire-continues-throughptptpt-20261126).
   The market asks whether the ceasefire continues, so **No** means it breaks
   under Polymarket's rules.
+- **המרחב האווירי נסגר** uses **Yes** from the [Israeli airspace closure market](https://polymarket.com/event/israeli-airspace-closed-by).
+  The market covers a general closure of Israeli airspace to commercial
+  flights. Holiday closures are excluded.
 
 ## Periods and probabilities
 
@@ -43,7 +46,7 @@ shift the displayed midpoint.
 
 ## Updates
 
-The browser fetches both events in a single HTTP request to the
+The browser fetches all three events in a single HTTP request to the
 [Gamma `/events` endpoint](https://gamma-api.polymarket.com/events) with repeated
 `slug` query parameters and `limit=50`, on page load, every minute, and when the page becomes
 visible again. Events are matched by slug, regardless of response order.
@@ -51,8 +54,8 @@ The Hebrew status card links to Polymarket, shows the last successful pull time 
 the visitor's local time (today, yesterday, or a full date), and counts down to the
 next pull. “עדכון עכשיו” fetches immediately and restarts the one-minute countdown
 after the request finishes. Concurrent requests are prevented, and failed pulls
-retain the previous data and timestamp with a visible error message. Both events
-and all their deadlines must validate before either section updates.
+retain the previous data and timestamp with a visible error message. All events
+and their deadlines must validate before any section updates.
 
 The page automatically follows the device's light or dark color-scheme preference.
 The footer credits Danny Leshem, links his name to https://dannyleshem.com,
