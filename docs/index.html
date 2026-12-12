@@ -31,6 +31,7 @@
 
     <body>
         <main class="page">
+            <h1 class="visually-hidden">בטניהו</h1>
             <aside class="updates" id="updates" aria-label="עדכוני נתונים" data-state="loading">
                 <p class="source-note"><span class="status-dot" aria-hidden="true"></span><span>כל הנתונים כאן מגיעים <a href="https://polymarket.com/politics/israel-election">מפולימרקט</a> בזמן אמת.</span></p>
                 <p class="last-updated" role="status">
@@ -46,13 +47,6 @@
                 </div>
                 <p class="update-error" id="update-error" role="status" hidden></p>
             </aside>
-            <section class="election-summary" id="government-panel" aria-labelledby="government-title" aria-busy="true">
-                <h2 id="government-title">ממשלה חדשה <a class="market-link" href="https://polymarket.com/event/next-israeli-government-formed-by" aria-label="שוק ממשלה חדשה בפולימרקט" title="שוק ממשלה חדשה בפולימרקט">📊</a></h2>
-                <dl class="election-outcomes period-outcomes" id="government-outcomes" hidden></dl>
-                <div class="feedback">
-                    <span class="loading" id="government-loading" role="status" aria-label="טוענים את נתוני הממשלה החדשה"></span>
-                </div>
-            </section>
             <section class="election-summary" id="dissolution-panel" aria-labelledby="dissolution-title" aria-describedby="dissolution-description" aria-busy="true">
                 <h2 id="dissolution-title">פיזור הכנסת <a class="market-link" href="https://polymarket.com/event/next-israeli-election-called-by" aria-label="שוק פיזור הכנסת בפולימרקט" title="שוק פיזור הכנסת בפולימרקט">📊</a></h2>
                 <p class="section-description" id="dissolution-description">פיזור הכנסת או קביעה רשמית של בחירות מוקדמות בכל תקופה.</p>
@@ -67,35 +61,6 @@
                 <dl class="election-outcomes period-outcomes" id="iran-war-outcomes" hidden></dl>
                 <div class="feedback">
                     <span class="loading" id="iran-war-loading" role="status" aria-label="טוענים את נתוני המלחמה עם איראן"></span>
-                </div>
-            </section>
-            <section class="election-summary" id="coalition-panel" aria-labelledby="coalition-title" aria-describedby="coalition-description" aria-busy="true">
-                <h2 id="coalition-title">קואליציה <a class="market-link" href="https://polymarket.com/event/next-israeli-government-coalition" aria-label="שוק הרכב הקואליציה בפולימרקט" title="שוק הרכב הקואליציה בפולימרקט">📊</a></h2>
-                <p class="section-description" id="coalition-description">הממשלה הראשונה שתאושר בכנסת הנוכחית (ה־26), ללא בחירות נוספות.</p>
-                <dl class="election-outcomes" id="coalition-outcomes" hidden></dl>
-                <div class="feedback">
-                    <span class="loading" id="coalition-loading" role="status" aria-label="טוענים את נתוני הקואליציה"></span>
-                </div>
-            </section>
-            <section id="odds-panel" aria-labelledby="odds-title" aria-busy="true">
-                <h1 id="odds-title">הממשלה הבאה</h1>
-                <div class="market-chooser">
-                    <div class="market-select-control">
-                        <select class="market-select" id="role-select" aria-label="תפקיד בממשלה הבאה" aria-controls="role-results" disabled>
-                            <option value="who-will-be-the-next-prime-minister-of-israel-after-the-next-election">ראש הממשלה</option>
-                        </select>
-                        <span class="market-select-value" id="role-select-value" aria-hidden="true">ראש הממשלה</span>
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-                    </div>
-                    <a class="market-link chooser-market-source" id="role-source" href="https://polymarket.com/event/who-will-be-the-next-prime-minister-of-israel-after-the-next-election" aria-label="שוק ראש הממשלה בפולימרקט" title="שוק ראש הממשלה בפולימרקט">📊</a>
-                </div>
-                <p class="visually-hidden" id="role-status" role="status"></p>
-                <div id="role-results">
-                    <ol class="candidates" id="candidates"></ol>
-                    <p class="empty-state" id="empty-state" hidden>אין כרגע תוצאות מעל 1% לתפקיד הזה.</p>
-                    <div class="feedback">
-                        <span class="loading" id="loading" role="status" aria-label="טוענים את הסיכויים"></span>
-                    </div>
                 </div>
             </section>
         </main>

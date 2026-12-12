@@ -1,28 +1,9 @@
-export const CANDIDATES_SLUG = 'who-will-be-the-next-prime-minister-of-israel-after-the-next-election';
-export const DEFENSE_SLUG = 'next-israeli-minister-of-defense';
-export const SPEAKER_SLUG = 'who-will-be-the-next-speaker-of-the-knesset-20261019103128390';
-const ROLE_DEADLINE = ' (עד 28 לפברואר 2027)';
-export const ROLE_MARKETS = [
-    { slug: CANDIDATES_SLUG, label: 'ראש הממשלה' },
-    { slug: DEFENSE_SLUG, label: `שר הביטחון${ROLE_DEADLINE}` },
-    { slug: 'next-israeli-minister-of-foreign-affairs', label: `שר החוץ${ROLE_DEADLINE}` },
-    { slug: 'next-israeli-minister-of-finance', label: `שר האוצר${ROLE_DEADLINE}` },
-    { slug: 'next-israeli-minister-of-justice', label: `שר המשפטים${ROLE_DEADLINE}` },
-    { slug: 'next-israeli-minister-of-national-security', label: `השר לביטחון לאומי${ROLE_DEADLINE}` },
-    { slug: 'next-israeli-minister-of-interior', label: `שר הפנים${ROLE_DEADLINE}` },
-    { slug: SPEAKER_SLUG, label: `יו״ר הכנסת${ROLE_DEADLINE}` },
-];
-export const GOVERNMENT_SLUG = 'next-israeli-government-formed-by';
 export const DISSOLUTION_SLUG = 'next-israeli-election-called-by';
 export const IRAN_WAR_SLUG = 'israel-x-iran-ceasefire-continues-throughptptpt-20261126';
-export const COALITION_SLUG = 'next-israeli-government-coalition';
-export const COALITION_NO_GOVERNMENT_SLUG = 'will-no-israeli-government-be-formed-after-the-2026-knesset-vote';
 export const API_URL = `https://gamma-api.polymarket.com/events?${new URLSearchParams([
     ['limit', '50'],
-    ...[
-        ...ROLE_MARKETS.map(role => role.slug),
-        GOVERNMENT_SLUG, DISSOLUTION_SLUG, IRAN_WAR_SLUG, COALITION_SLUG,
-    ].map(slug => ['slug', slug]),
+    ['slug', DISSOLUTION_SLUG],
+    ['slug', IRAN_WAR_SLUG],
 ])}`;
 
 function asArray(value) {
@@ -149,10 +130,6 @@ function getPeriodOutcomes(events, eventSlug, now = new Date(), { marketPrefix =
     return periods.filter(({ end }) => end.getTime() >= today);
 }
 
-export function getGovernmentOutcomes(events, now) {
-    return getPeriodOutcomes(events, GOVERNMENT_SLUG, now);
-}
-
 export function getDissolutionOutcomes(events, now) {
     return getPeriodOutcomes(events, DISSOLUTION_SLUG, now);
 }
@@ -172,104 +149,4 @@ function subtractProbabilities(later, earlier) {
         lower: Math.max(0, later.lower - earlier.upper),
         upper: Math.max(0, later.upper - earlier.lower),
     };
-}
-
-const coalitionParties = new Map(Object.entries({
-    L: 'הליכוד',
-    Y: 'ישר!',
-    T: 'ביחד',
-    S: 'ש״ס',
-    U: 'יהדות התורה',
-    O: 'עוצמה יהודית',
-    Z: 'הציונות הדתית–זהות',
-    B: 'ישראל ביתנו',
-    D: 'הדמוקרטים',
-    R: 'רע״ם',
-    J: 'הרשימה המשותפת',
-}));
-
-export function getCoalitionOutcomes(events) {
-    if (!Array.isArray(events)) throw new Error('Expected an array of events');
-    const event = events.find(event => event?.slug === COALITION_SLUG);
-    if (!event || !Array.isArray(event.markets) || !event.markets.length) {
-        throw new Error('Event has no coalition markets');
-    }
-    if (event.active === false && !event.closed) throw new Error('Coalition event is no longer active');
-
-    const coalitions = [];
-    for (const market of event.markets) {
-        if (!market || typeof market !== 'object') throw new Error('Invalid coalition market');
-        if (!hasMarketOdds(event, market)) continue;
-        const title = typeof market.groupItemTitle === 'string' ? market.groupItemTitle.trim() : '';
-        const noGovernment = market.slug === COALITION_NO_GOVERNMENT_SLUG || /^no government formed$/i.test(title);
-        if (noGovernment && !isResolved(market)) continue;
-        if (!title && !noGovernment) throw new Error('Missing coalition name');
-        const { yes: odds } = getBinaryProbabilities(market);
-        if (noGovernment) {
-            if (odds.probability > 0) coalitions.push({ name: 'לא הוקמה ממשלה', ...odds });
-            continue;
-        }
-        const name = /^other$/i.test(title) ? 'הרכב אחר'
-            : title.split(/\s*\+\s*/).map(party => coalitionParties.get(party) || party).join(' + ');
-        coalitions.push({ name, ...odds });
-    }
-    if (!coalitions.length) throw new Error('No coalition odds available');
-    // Keep all combinations and their quoted odds; excluding an option does not renormalize them.
-    return coalitions.sort((a, b) => b.probability - a.probability || a.name.localeCompare(b.name));
-}
-
-function getImage(market) {
-    for (const value of [market.image, market.icon]) {
-        if (typeof value !== 'string') continue;
-        try {
-            const url = new URL(value);
-            if (url.protocol === 'https:' && !url.username && !url.password) return url.href;
-        } catch {
-            // A missing or malformed image should not hide a candidate's odds.
-        }
-    }
-}
-
-export function getCandidates(event, { omitNoAppointment = false } = {}) {
-    if (!Array.isArray(event?.markets) || (!event.markets.length && !event.closed)) {
-        throw new Error('Event has no markets');
-    }
-    if (event.active === false && !event.closed) throw new Error('Event is no longer active');
-
-    const candidates = [];
-    for (const market of event.markets) {
-        if (!market || typeof market !== 'object') throw new Error('Invalid market');
-        if (!hasMarketOdds(event, market)) continue;
-        const resolved = isResolved(market);
-        const noAppointment = omitNoAppointment && (
-            /^will-no-(?:next-israeli-minister-|speaker-of-the-knesset-)/i.test(market.slug || '') ||
-            /^no (?:next minister|speaker|one)\b/i.test(String(market.groupItemTitle || '').trim())
-        );
-        if (noAppointment && !resolved) continue;
-
-        const { yes: odds } = getBinaryProbabilities(market);
-        // Apply the live cutoff before rounding and keep positive settlements.
-        if (odds.probability <= (resolved ? 0 : 0.01)) continue;
-
-        let name = noAppointment ? 'ללא מינוי עד המועד' : market.groupItemTitle;
-        if (typeof name !== 'string' || !name.trim()) {
-            name = typeof market.question === 'string'
-                ? market.question.match(/^Will (.+?) (?:be|become) (?:the )?next (?:prime minister|speaker of the Knesset|Israeli Minister of [^?]+)/i)?.[1]
-                : undefined;
-        }
-        if (!name) throw new Error('Missing candidate name');
-        const image = getImage(market);
-        candidates.push({ name: name.trim(), ...odds, ...(image ? { image } : {}) });
-    }
-    // These are independent market prices; do not renormalize them to 100%.
-    return candidates.sort((a, b) => b.probability - a.probability || a.name.localeCompare(b.name));
-}
-
-export function getRoleCandidates(events) {
-    if (!Array.isArray(events)) throw new Error('Expected an array of events');
-    return new Map(ROLE_MARKETS.map(({ slug }) => {
-        const event = events.find(event => event?.slug === slug);
-        const candidates = getCandidates(event, { omitNoAppointment: slug !== CANDIDATES_SLUG });
-        return [slug, event.closed && !candidates.length ? null : candidates];
-    }));
 }
