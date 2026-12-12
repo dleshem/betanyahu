@@ -22,8 +22,7 @@ the midpoint alone. Ranges emphasize the midpoint with a smaller, muted margin
 in parentheses, rounded to the nearest whole percentage point (for example, bids
 and asks of `14%` and `30%` display as `22% (±8%)`). Smaller spreads display the midpoint.
 The cutoff uses unrounded quotes and includes exactly 5 percentage points.
-This applies to candidates, coalitions, and the periods for government formation
-and Knesset dissolution. Quotes apply to the first outcome. The other outcome
+This applies to all sections. Quotes apply to the first outcome. The other outcome
 uses `1 - midpoint` with range bounds `1 - ask` and `1 - bid`.
 When Polymarket marks a market resolved, the final payout from `outcomePrices`
 is displayed with zero spread. A missing live bid
@@ -70,7 +69,15 @@ today or later in Israel. For example, the June 30, 2027 deadline
 splits April–December into two periods. April–June uses the June 30 odds minus
 the March 31 odds. July–December uses the December 31 odds minus the June 30 odds.
 
-After “פיזור הכנסת”, “קואליציה” lists the active outcomes from
+Directly below “פיזור הכנסת”, “מלחמה עם איראן” shows the probability that the
+[Israel–Iran ceasefire](https://polymarket.com/event/israel-x-iran-ceasefire-continues-throughptptpt-20261126)
+first breaks in each period under Polymarket's rules. The market asks whether
+the ceasefire continues, so this section uses **No** for each deadline.
+For example, if the cumulative **No** odds are 16% through January and 22.5%
+through February, the February row shows 6.5%. The section uses the same
+date filtering and bid–ask calculations as “פיזור הכנסת”.
+
+After “מלחמה עם איראן”, “קואליציה” lists the active outcomes from
 [the next government coalition market](https://polymarket.com/event/next-israeli-government-coalition).
 Its short description explains that the first government must be approved by the
 current, 26th Knesset, without another election. Party codes expand to Hebrew
@@ -80,7 +87,7 @@ shown, including those at or below 1%, ordered by their unrounded **Yes**
 probabilities. The probabilities are not renormalized after excluding an
 outcome. The 📊 link beside the heading opens the coalition market.
 
-The browser fetches all 11 events in a single HTTP request to the
+The browser fetches all 12 events in a single HTTP request to the
 [Gamma `/events` endpoint](https://gamma-api.polymarket.com/events) with repeated
 `slug` query parameters and `limit=50`, on page load, every minute, and when the page becomes
 visible again. Events are matched by slug, regardless of response order.

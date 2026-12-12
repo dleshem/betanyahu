@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
     API_URL, ROLE_MARKETS, CANDIDATES_SLUG, DEFENSE_SLUG, SPEAKER_SLUG,
-    GOVERNMENT_SLUG, DISSOLUTION_SLUG, COALITION_SLUG, COALITION_NO_GOVERNMENT_SLUG,
-    getCandidates, getRoleCandidates, getGovernmentOutcomes, getDissolutionOutcomes, getCoalitionOutcomes,
-    formatProbability, isProbabilityRange,
+    GOVERNMENT_SLUG, DISSOLUTION_SLUG, IRAN_WAR_SLUG, COALITION_SLUG, COALITION_NO_GOVERNMENT_SLUG,
+    getCandidates, getRoleCandidates, getGovernmentOutcomes, getDissolutionOutcomes,
+    getIranWarOutcomes, getCoalitionOutcomes, formatProbability, isProbabilityRange,
 } from '../docs/polymarket.mjs';
 
 const beforeDeadlines = new Date('2026-11-29T12:00:00Z');
+const ceasefirePrefix = 'israel-x-iran-ceasefire-continues-through';
 
 function market(overrides = {}) {
     return {
@@ -62,6 +63,14 @@ function snapshot() {
             market({ slug: `${DISSOLUTION_SLUG}-march-31-2027`, bestBid: 0.3, bestAsk: 0.34 }),
             market({ slug: `${DISSOLUTION_SLUG}-june-30-2027`, bestBid: 0.42, bestAsk: 0.46, endDate: '2027-07-01T03:59:00Z' }),
         ]),
+        event(IRAN_WAR_SLUG, [
+            market({ slug: `${ceasefirePrefix}-january-31-2027`, bestBid: 0.83, bestAsk: 0.85, endDate: '2027-02-01T04:59:00Z' }),
+            market({ slug: `${ceasefirePrefix}-march-31-2027`, bestBid: 0.72, bestAsk: 0.75 }),
+            market({ slug: `${ceasefirePrefix}-december-31-2027`, bestBid: 0.37, bestAsk: 0.39 }),
+            market({ slug: `${ceasefirePrefix}-september-30-2027`, bestBid: 0.45, bestAsk: 0.46 }),
+            market({ slug: `${ceasefirePrefix}-june-30-2027`, bestBid: 0.62, bestAsk: 0.63 }),
+            market({ slug: `${ceasefirePrefix}-february-28-2027`, bestBid: 0.77, bestAsk: 0.78 }),
+        ]),
         event(COALITION_SLUG, [
             market({ groupItemTitle: 'L + Y', bestBid: 0.1, bestAsk: 0.7 }),
             market({ groupItemTitle: 'Y + T + B + D', bestBid: 0.5, bestAsk: 0.9 }),
@@ -72,9 +81,9 @@ function snapshot() {
     ];
 }
 
-test('one request loads all 11 events used by the displayed sections', () => {
+test('one request loads all 12 events used by the displayed sections', () => {
     const events = snapshot();
-    assert.equal(events.length, 11);
+    assert.equal(events.length, 12);
     assert.deepEqual(new URL(API_URL).searchParams.getAll('slug').sort(), events.map(event => event.slug).sort());
     const roles = getRoleCandidates(events);
     assert.equal(roles.size, ROLE_MARKETS.length);
@@ -99,6 +108,17 @@ test('one request loads all 11 events used by the displayed sections', () => {
     near(dissolution[1].probability, 0.2);
     near(dissolution[2].probability, 0.12);
     near(dissolution[3].probability, 0.16);
+    const iranWar = getIranWarOutcomes(events, beforeDeadlines);
+    assert.deepEqual(iranWar.map(dateRange), [
+        [null, '2027-01-31'],
+        ['2027-02-01', '2027-02-28'],
+        ['2027-03-01', '2027-03-31'],
+        ['2027-04-01', '2027-06-30'],
+        ['2027-07-01', '2027-09-30'],
+        ['2027-10-01', '2027-12-31'],
+    ]);
+    assert.deepEqual(iranWar.map(odds => formatProbability(odds)), ['16%', '6.5%', '4%', '11%', '17%', '7.5%']);
+    near(iranWar.reduce((total, period) => total + period.probability, 0), 0.62);
     const coalitions = getCoalitionOutcomes(events);
     assert.deepEqual(coalitions.map(coalition => coalition.name), [
         'ישר! + ביחד + ישראל ביתנו + הדמוקרטים', 'הליכוד + ישר!', 'הרכב אחר',
@@ -159,6 +179,47 @@ test('a new dissolution deadline splits the surrounding period, even as earlier 
     near(periods[1].probability, 0.06);
     near(periods[2].probability, 0.1);
     assert.deepEqual(getDissolutionOutcomes(events, new Date('2027-06-30T21:00:00Z')), periods.slice(1));
+});
+
+test('Iran war periods subtract cumulative No odds and reverse Yes quote bounds before subtraction', () => {
+    const events = [event(IRAN_WAR_SLUG, [
+        market({ slug: `${ceasefirePrefix}-december-31-2026`, bestBid: 0.8, bestAsk: 0.9 }),
+        market({ slug: `${ceasefirePrefix}-january-15-2027`, outcomes: ['No', 'Yes'], bestBid: 0.32, bestAsk: 0.36 }),
+    ])];
+    const [december, january] = getIranWarOutcomes(events, beforeDeadlines);
+    near(december.probability, 0.15);
+    near(december.lower, 0.1);
+    near(december.upper, 0.2);
+    near(january.probability, 0.19);
+    near(january.lower, 0.12);
+    near(january.upper, 0.26);
+    assert.equal(formatProbability(january), '19% (±7%)');
+    assert.deepEqual(getIranWarOutcomes(events, new Date('2026-12-31T22:00:00Z')), [january]);
+});
+
+test('a settled ceasefire break counts only in the first period that resolves No', () => {
+    const ceasefire = event(IRAN_WAR_SLUG, [
+        settledMarket({ slug: `${ceasefirePrefix}-january-31-2027` }),
+        settledMarket({ slug: `${ceasefirePrefix}-february-28-2027`, outcomes: ['No', 'Yes'] }),
+        settledMarket({ slug: `${ceasefirePrefix}-march-31-2027`, outcomePrices: [0, 1] }),
+    ]);
+    ceasefire.closed = true;
+    const periods = getIranWarOutcomes([ceasefire], beforeDeadlines);
+    assert.deepEqual(periods.map(odds => formatProbability(odds)), ['0%', '100%', '0%']);
+});
+
+test('missing or invalid ceasefire data rejects the refresh', () => {
+    assert.throws(() => getIranWarOutcomes([]), /Event has no markets/);
+    for (const overrides of [
+        { slug: `${IRAN_WAR_SLUG}-january-31-2027` },
+        { slug: `${ceasefirePrefix}-march-31-2027` },
+        { outcomes: ['Yes', 'Maybe'] },
+        { bestBid: null, bestAsk: null },
+    ]) {
+        const events = snapshot();
+        Object.assign(events.find(event => event.slug === IRAN_WAR_SLUG).markets[0], overrides);
+        assert.throws(() => getIranWarOutcomes(events, beforeDeadlines));
+    }
 });
 
 test('candidate ranking and the strict 1% cutoff use unrounded midpoints', () => {

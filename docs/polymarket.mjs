@@ -14,13 +14,14 @@ export const ROLE_MARKETS = [
 ];
 export const GOVERNMENT_SLUG = 'next-israeli-government-formed-by';
 export const DISSOLUTION_SLUG = 'next-israeli-election-called-by';
+export const IRAN_WAR_SLUG = 'israel-x-iran-ceasefire-continues-throughptptpt-20261126';
 export const COALITION_SLUG = 'next-israeli-government-coalition';
 export const COALITION_NO_GOVERNMENT_SLUG = 'will-no-israeli-government-be-formed-after-the-2026-knesset-vote';
 export const API_URL = `https://gamma-api.polymarket.com/events?${new URLSearchParams([
     ['limit', '50'],
     ...[
         ...ROLE_MARKETS.map(role => role.slug),
-        GOVERNMENT_SLUG, DISSOLUTION_SLUG, COALITION_SLUG,
+        GOVERNMENT_SLUG, DISSOLUTION_SLUG, IRAN_WAR_SLUG, COALITION_SLUG,
     ].map(slug => ['slug', slug]),
 ])}`;
 
@@ -120,16 +121,16 @@ function getMarketDeadline(slug, pattern) {
     return deadline;
 }
 
-function getPeriodOutcomes(events, eventSlug, now = new Date()) {
+function getPeriodOutcomes(events, eventSlug, now = new Date(), { marketPrefix = eventSlug, outcome = 'yes' } = {}) {
     if (!Array.isArray(events)) throw new Error('Expected an array of events');
     const event = events.find(event => event?.slug === eventSlug);
     if (!Array.isArray(event?.markets) || !event.markets.length) {
         throw new Error(`Event has no markets: ${eventSlug}`);
     }
-    const deadlinePattern = new RegExp(`^${eventSlug}-([a-z]+)-(\\d{1,2})-(\\d{4})$`);
+    const deadlinePattern = new RegExp(`^${marketPrefix}-([a-z]+)-(\\d{1,2})-(\\d{4})$`);
     const deadlines = event.markets.map(market => {
         if (!market || !hasMarketOdds(event, market)) throw new Error(`Market is unavailable: ${market?.slug}`);
-        return { end: getMarketDeadline(market.slug, deadlinePattern), odds: getBinaryProbabilities(market).yes };
+        return { end: getMarketDeadline(market.slug, deadlinePattern), odds: getBinaryProbabilities(market)[outcome] };
     }).sort((a, b) => a.end - b.end);
 
     const periods = deadlines.map(({ end, odds }, index) => {
@@ -154,6 +155,14 @@ export function getGovernmentOutcomes(events, now) {
 
 export function getDissolutionOutcomes(events, now) {
     return getPeriodOutcomes(events, DISSOLUTION_SLUG, now);
+}
+
+export function getIranWarOutcomes(events, now) {
+    // The event asks whether the ceasefire holds. Its dated markets omit the event suffix.
+    return getPeriodOutcomes(events, IRAN_WAR_SLUG, now, {
+        marketPrefix: 'israel-x-iran-ceasefire-continues-through',
+        outcome: 'no',
+    });
 }
 
 function subtractProbabilities(later, earlier) {

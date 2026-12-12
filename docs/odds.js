@@ -1,4 +1,7 @@
-import { API_URL, ROLE_MARKETS, getRoleCandidates, getGovernmentOutcomes, getDissolutionOutcomes, getCoalitionOutcomes, getProbabilityDisplay } from './polymarket.mjs';
+import {
+    API_URL, ROLE_MARKETS, getRoleCandidates, getGovernmentOutcomes, getDissolutionOutcomes,
+    getIranWarOutcomes, getCoalitionOutcomes, getProbabilityDisplay,
+} from './polymarket.mjs';
 
 const REFRESH_MS = 60_000;
 const names = new Map(Object.entries({
@@ -88,6 +91,9 @@ const governmentLoading = document.querySelector('#government-loading');
 const dissolutionPanel = document.querySelector('#dissolution-panel');
 const dissolutionOutcomes = document.querySelector('#dissolution-outcomes');
 const dissolutionLoading = document.querySelector('#dissolution-loading');
+const iranWarPanel = document.querySelector('#iran-war-panel');
+const iranWarOutcomes = document.querySelector('#iran-war-outcomes');
+const iranWarLoading = document.querySelector('#iran-war-loading');
 const coalitionPanel = document.querySelector('#coalition-panel');
 const coalitionOutcomes = document.querySelector('#coalition-outcomes');
 const coalitionLoading = document.querySelector('#coalition-loading');
@@ -256,10 +262,12 @@ async function loadOdds() {
     loadingIndicator.hidden = roleCandidates.has(selectedRole.slug);
     governmentLoading.hidden = !governmentOutcomes.hidden;
     dissolutionLoading.hidden = !dissolutionOutcomes.hidden;
+    iranWarLoading.hidden = !iranWarOutcomes.hidden;
     coalitionLoading.hidden = !coalitionOutcomes.hidden;
     panel.setAttribute('aria-busy', 'true');
     governmentPanel.setAttribute('aria-busy', 'true');
     dissolutionPanel.setAttribute('aria-busy', 'true');
+    iranWarPanel.setAttribute('aria-busy', 'true');
     coalitionPanel.setAttribute('aria-busy', 'true');
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15_000);
@@ -272,11 +280,13 @@ async function loadOdds() {
         const now = new Date();
         const government = getGovernmentOutcomes(events, now);
         const dissolution = getDissolutionOutcomes(events, now);
+        const iranWar = getIranWarOutcomes(events, now);
         const coalitions = getCoalitionOutcomes(events);
         roleCandidates = candidatesByRole;
         renderSelectedRole();
         renderPeriods(governmentOutcomes, government);
         renderPeriods(dissolutionOutcomes, dissolution);
+        renderPeriods(iranWarOutcomes, iranWar);
         renderCoalitions(coalitions);
         roleSelect.disabled = false;
         lastFetchedAt = now;
@@ -300,10 +310,12 @@ async function loadOdds() {
         loadingIndicator.hidden = true;
         governmentLoading.hidden = true;
         dissolutionLoading.hidden = true;
+        iranWarLoading.hidden = true;
         coalitionLoading.hidden = true;
         panel.setAttribute('aria-busy', 'false');
         governmentPanel.setAttribute('aria-busy', 'false');
         dissolutionPanel.setAttribute('aria-busy', 'false');
+        iranWarPanel.setAttribute('aria-busy', 'false');
         coalitionPanel.setAttribute('aria-busy', 'false');
         refresh.disabled = false;
         refreshLabel.textContent = 'עדכון עכשיו';
