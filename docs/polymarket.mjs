@@ -101,70 +101,59 @@ function getBinaryProbabilities(market) {
     };
 }
 
-function getEventProbabilities(events, slug, marketSlug = slug) {
-    const event = events.find(event => event?.slug === slug);
-    const market = Array.isArray(event?.markets) ? event.markets.find(market => market?.slug === marketSlug) : undefined;
-    if (!market || !hasMarketOdds(event, market)) throw new Error(`Market is unavailable: ${marketSlug}`);
-    return getBinaryProbabilities(market);
-}
-
-const governmentDeadlineSlug = new RegExp(`^${GOVERNMENT_SLUG}-([a-z]+)-(\\d{1,2})-(\\d{4})$`);
 const marketMonths = [
     'january', 'february', 'march', 'april', 'may', 'june',
     'july', 'august', 'september', 'october', 'november', 'december',
 ];
-const governmentDateFormat = new Intl.DateTimeFormat('en', {
+const israelDateFormat = new Intl.DateTimeFormat('en', {
     timeZone: 'Asia/Jerusalem', year: 'numeric', month: 'numeric', day: 'numeric',
 });
 
-function getGovernmentDeadline(slug) {
+function getMarketDeadline(slug, pattern) {
     // Gamma's endDate can differ from the deadline stated in the market slug.
-    const [, monthName, day, year] = governmentDeadlineSlug.exec(slug) ?? [];
+    const [, monthName, day, year] = pattern.exec(slug) ?? [];
     const month = marketMonths.indexOf(monthName);
     const deadline = new Date(Date.UTC(Number(year), month, Number(day)));
     if (deadline.getUTCFullYear() !== Number(year) || deadline.getUTCMonth() !== month || deadline.getUTCDate() !== Number(day)) {
-        throw new Error(`Invalid government deadline: ${slug}`);
+        throw new Error(`Invalid market deadline: ${slug}`);
     }
     return deadline;
 }
 
-export function getGovernmentOutcomes(events, now = new Date()) {
+function getPeriodOutcomes(events, eventSlug, now = new Date()) {
     if (!Array.isArray(events)) throw new Error('Expected an array of events');
-    const event = events.find(event => event?.slug === GOVERNMENT_SLUG);
+    const event = events.find(event => event?.slug === eventSlug);
     if (!Array.isArray(event?.markets) || !event.markets.length) {
-        throw new Error('Event has no government markets');
+        throw new Error(`Event has no markets: ${eventSlug}`);
     }
+    const deadlinePattern = new RegExp(`^${eventSlug}-([a-z]+)-(\\d{1,2})-(\\d{4})$`);
     const deadlines = event.markets.map(market => {
         if (!market || !hasMarketOdds(event, market)) throw new Error(`Market is unavailable: ${market?.slug}`);
-        return { end: getGovernmentDeadline(market.slug), odds: getBinaryProbabilities(market).yes };
+        return { end: getMarketDeadline(market.slug, deadlinePattern), odds: getBinaryProbabilities(market).yes };
     }).sort((a, b) => a.end - b.end);
 
     const periods = deadlines.map(({ end, odds }, index) => {
         const previous = deadlines[index - 1];
         if (!previous) return { start: null, end, ...odds };
-        if (end.getTime() === previous.end.getTime()) throw new Error('Duplicate government deadline');
+        if (end.getTime() === previous.end.getTime()) throw new Error(`Duplicate deadline: ${eventSlug}`);
         const start = new Date(previous.end);
         start.setUTCDate(start.getUTCDate() + 1);
         return { start, end, ...subtractProbabilities(odds, previous.odds) };
     });
 
     const { year, month, day } = Object.fromEntries(
-        governmentDateFormat.formatToParts(now).map(({ type, value }) => [type, value]),
+        israelDateFormat.formatToParts(now).map(({ type, value }) => [type, value]),
     );
     const today = Date.UTC(Number(year), Number(month) - 1, Number(day));
     return periods.filter(({ end }) => end.getTime() >= today);
 }
 
-export function getDissolutionOutcomes(events) {
-    if (!Array.isArray(events)) throw new Error('Expected an array of events');
-    const december2026 = getEventProbabilities(events, DISSOLUTION_SLUG, `${DISSOLUTION_SLUG}-december-31-2026`).yes;
-    const march2027 = getEventProbabilities(events, DISSOLUTION_SLUG, `${DISSOLUTION_SLUG}-march-31-2027`).yes;
-    const december2027 = getEventProbabilities(events, DISSOLUTION_SLUG, `${DISSOLUTION_SLUG}-december-31-2027`).yes;
-    return {
-        octoberDecember2026: december2026,
-        januaryMarch2027: subtractProbabilities(march2027, december2026),
-        aprilDecember2027: subtractProbabilities(december2027, march2027),
-    };
+export function getGovernmentOutcomes(events, now) {
+    return getPeriodOutcomes(events, GOVERNMENT_SLUG, now);
+}
+
+export function getDissolutionOutcomes(events, now) {
+    return getPeriodOutcomes(events, DISSOLUTION_SLUG, now);
 }
 
 function subtractProbabilities(later, earlier) {

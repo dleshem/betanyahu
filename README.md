@@ -22,8 +22,9 @@ the midpoint alone. Ranges emphasize the midpoint with a smaller, muted margin
 in parentheses, rounded to the nearest whole percentage point (for example, bids
 and asks of `14%` and `30%` display as `22% (±8%)`). Smaller spreads display the midpoint.
 The cutoff uses unrounded quotes and includes exactly 5 percentage points.
-This applies to candidate odds, government periods, and coalition odds. Quotes
-apply to the first outcome; the other outcome uses `1 - midpoint` with range bounds `1 - ask` and `1 - bid`.
+This applies to candidates, coalitions, and the periods for government formation
+and Knesset dissolution. Quotes apply to the first outcome. The other outcome
+uses `1 - midpoint` with range bounds `1 - ask` and `1 - bid`.
 When Polymarket marks a market resolved, the final payout from `outcomePrices`
 is displayed with zero spread. A missing live bid
 uses the lower price bound of 0; a missing ask uses the upper bound of 1.
@@ -62,20 +63,12 @@ original scale. Every deadline in the event must validate before any section upd
 Immediately after “ממשלה חדשה”, “פיזור הכנסת” shows non-cumulative probabilities from
 [the next election called market](https://polymarket.com/event/next-israeli-election-called-by).
 The trigger is the formal dissolution of the Knesset or official scheduling of a
-snap election. The 📊 source link beside the section title opens the market;
-rows use abbreviated months:
-
-| Label | Calculation using cumulative **Yes** odds |
-| --- | --- |
-| אוק׳–דצמ׳ 2026 | By December 31, 2026 |
-| ינו׳–מרץ 2027 | By March 31, 2027, minus by December 31, 2026 |
-| אפר׳–דצמ׳ 2027 | By December 31, 2027, minus by March 31, 2027 |
-
-The first period starts at market creation on October 30, 2026. Later periods
-subtract the previous deadline's unrounded midpoint and combine quote bounds in
-the same way as “ממשלה חדשה”. Negative differences and bounds are clamped to zero;
-the three values are not renormalized. All three deadlines must validate before
-any section updates.
+snap election. The 📊 source link beside the section title opens the event.
+The first period starts at market creation on October 30, 2026. As in “ממשלה חדשה”,
+each refresh calculates the odds for every period and shows only those ending
+today or later in Israel. For example, the June 30, 2027 deadline
+splits April–December into two periods. April–June uses the June 30 odds minus
+the March 31 odds. July–December uses the December 31 odds minus the June 30 odds.
 
 After “פיזור הכנסת”, “קואליציה” lists the active outcomes from
 [the next government coalition market](https://polymarket.com/event/next-israeli-government-coalition).

@@ -59,7 +59,6 @@ body { margin: 0; }
 .refresh:disabled svg { animation: spin 1s linear infinite; }
 .update-error { margin: 16px 0 0; color: var(--error-color); font-size: 13px; line-height: 1.6; }
 h1, h2 { margin: 0 0 14px; font-size: clamp(26px, 5vw, 34px); line-height: 1.35; letter-spacing: -.7px; text-wrap: balance; }
-.heading-end { white-space: nowrap; }
 .market-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 8px; font-size: 24px; line-height: 1; vertical-align: middle; text-decoration: none; }
 .market-link:hover { background: var(--button-hover-background); }
 .election-summary { margin-bottom: 36px; padding-bottom: 36px; border-bottom: 1px solid var(--divider-color); }
@@ -67,7 +66,6 @@ h1, h2 { margin: 0 0 14px; font-size: clamp(26px, 5vw, 34px); line-height: 1.35;
 .election-outcome { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 16px 20px; border: 1px solid var(--divider-color); border-radius: 14px; background: var(--card-background); }
 .election-outcome dt { font-size: 20px; font-weight: 600; line-height: 1.5; }
 .election-outcome dd { margin: 0; color: var(--accent-color); }
-.period-outcomes abbr { text-decoration: none; }
 .section-description { margin: -4px 0 18px; color: var(--muted-color); font-size: 14px; line-height: 1.7; }
 .coalition-outcome dt { font-size: 16px; overflow-wrap: anywhere; }
 .coalition-outcome .probability { font-size: 26px; }
